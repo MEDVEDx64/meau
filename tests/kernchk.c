@@ -15,7 +15,6 @@ static double rndd(void)
 }
 
 static const double *KA, *KB;
-static size_t bytes;
 
 static int cmpd(const char *what, size_t n)
 {
@@ -50,7 +49,7 @@ int main(void)
         int ch = (int)(rnd() % (uint64_t)nch);
         double winA[3 * MEAU_SYN_WIN], winB[3 * MEAU_SYN_WIN];
         double row[32], outA[32 * 3], outB[32 * 3];
-        int m, g2;
+        int m;
         uint32_t T = (uint32_t)(rnd() % 2500);
         int32_t qbuf[4096];
         double dA[4096], dB[4096];

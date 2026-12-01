@@ -9,13 +9,8 @@ static void KNAME(dequant)(const int32_t *q, uint32_t T, double *dst,
            mu = meau_multt[n], sc = meau_scale_table[sf];
     uint32_t t = 0;
 #if defined(VEC_W) && VEC_W == 8
-    /* MSVC takes a __m256i here, GCC takes a __m512i and reads the
-     * low half; widen with the zero-extending retype instead. */
-    #if defined(_MSC_VER)
-        #define MEAU_CVT32PD(x) _mm512_cvtepi32_pd(x)
-    #else
-        #define MEAU_CVT32PD(x) _mm512_cvtepi32_pd(_mm512_castsi256_si512(x))
-    #endif
+    /* _mm512_cvtepi32_pd takes a __m256i on MSVC, GCC and clang alike. */
+    #define MEAU_CVT32PD(x) _mm512_cvtepi32_pd(x)
     __m512d vinv = _mm512_set1_pd(inv), vm2 = _mm512_set1_pd(m2),
             vmu = _mm512_set1_pd(mu), vsc = _mm512_set1_pd(sc);
     for (; t + 8 <= T; t += 8) {
@@ -63,16 +58,9 @@ static void KNAME(noise)(double *dst, const int8_t *g, uint32_t T,
                    ((uint32_t)(band & 0xFF) << 8);
     uint32_t t = 0;
 #if defined(VEC_W) && VEC_W == 8
-    /* MSVC's AVX-512 decls take __m256i for the 8-int32 inputs of
-     * _mm512_cvtepi32_pd / _mm512_i32gather_pd and forbid implicit
-     * __m512i narrowing; GCC/clang take __m512i and read the low half.
-     * Cast the low half through the 4x64-bit retype, which is exactly
-     * the same 256 bits under both ABIs. */
-    #if defined(_MSC_VER)
-        #define MEAU_SIL256(v) _mm512_castsi512_si256(v)
-    #else
-        #define MEAU_SIL256(v) (v)
-    #endif
+    /* _mm512_cvtepi32_pd / _mm512_i32gather_pd take a __m256i for the
+     * 8-int32 inputs on all compilers; extract the low half explicitly. */
+    #define MEAU_SIL256(v) _mm512_castsi512_si256(v)
     const __m512i MX = _mm512_set1_epi32((int)0x9E3779B9u);
     const __m512i AD = _mm512_set1_epi32((int)add);
     const __m512i STEP = _mm512_set1_epi32(16);

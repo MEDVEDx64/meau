@@ -63,6 +63,7 @@ int main(int argc, char **argv)
     int i, do_quick_dec = 0, force = 0, do_info = 0, do_tags = 0, is_float = 0, bits = 0;
     long long seek_sample = -1;
     const char *in = NULL, *out = NULL;
+    char *outbuf = NULL;
     meau_dec *d;
     meau_info info;
 
@@ -95,17 +96,18 @@ int main(int argc, char **argv)
     if (!out) {
         if (do_quick_dec) {
             size_t len = strlen(in);
-            out = malloc(len + 5);
-            if (!out) { fprintf(stderr, "meau: out of memory\n"); return 1; }
+            outbuf = malloc(len + 5);
+            if (!outbuf) { fprintf(stderr, "meau: out of memory\n"); return 1; }
+            out = outbuf;
             if (len < 5
                 || !(in[len - 4] == '.'
                     && (in[len - 3] == 'm' || in[len - 3] == 'M')
                     && (in[len - 2] == 'e' || in[len - 2] == 'E')
                     && (in[len - 1] == 'a' || in[len - 1] == 'A')))
-                sprintf(out, "%s.wav", in);
+                sprintf(outbuf, "%s.wav", in);
             else {
-                memcpy(out, in, len - 3);
-                strcpy(out + len - 4, ".wav");
+                memcpy(outbuf, in, len - 3);
+                strcpy(outbuf + len - 4, ".wav");
             }
             if (!access(out, F_OK) && !force) {
                 fprintf(stderr, "Refusing to overwrite existing file (use -f/--force)\n");
