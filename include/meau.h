@@ -17,7 +17,7 @@ extern "C" {
 /* Library version */
 #define MEAU_VERSION_MAJOR 1
 #define MEAU_VERSION_MINOR 2
-#define MEAU_VERSION_MICRO 0
+#define MEAU_VERSION_MICRO 1
 
 /* ------------------------------------------------------------------- */
 /* Stream information                                                  */
@@ -180,6 +180,15 @@ int meau_default_bits(const meau_dec *d);
 /* Number of damaged or unusable packets/frames met so far.
  * 0: the stream decoded cleanly, or d is NULL. */
 uint64_t meau_errors(const meau_dec *d);
+
+/* Frame table access (used for dynamic bitrate display).
+ * meau_frame_count: number of frame packets, 0 if d is NULL.
+ * meau_frame_cursor: index of the frame the decoder will read or is reading.
+ * meau_frame_info: size in bytes of frame packet `idx` (header+payload+CRC)
+ *   and its length in blocks; returns 0 on success, -1 on bad arguments. */
+uint32_t meau_frame_count(const meau_dec *d);
+uint32_t meau_frame_cursor(const meau_dec *d);
+int meau_frame_info(const meau_dec *d, uint32_t idx, uint32_t *bytes, uint32_t *blocks);
 
 /* ------------------------------------------------------------------- */
 /* APEv2 tag functions - Read-only                                     */

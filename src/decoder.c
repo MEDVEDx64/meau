@@ -727,6 +727,23 @@ int meau_get_info(const meau_dec *d, meau_info *info)
 uint64_t meau_tell(const meau_dec *d) { return d ? d->abs_out : 0; }
 uint64_t meau_errors(const meau_dec *d) { return d ? d->errors : 0; }
 
+uint32_t meau_frame_count(const meau_dec *d) { return d ? d->n_fr : 0; }
+uint32_t meau_frame_cursor(const meau_dec *d) { return d ? d->cur_fr : 0; }
+
+int meau_frame_info(const meau_dec *d, uint32_t idx, uint32_t *bytes, uint32_t *blocks)
+{
+    int type;
+    const uint8_t *pl;
+    size_t plen, next, off, limit;
+    if (!d || idx >= d->n_fr) return -1;
+    limit = d->tag_ok ? (size_t)(d->tag.base - d->mem) : d->len;
+    off = (size_t)d->fr[idx].off;
+    if (packet_at(d->mem, off, limit, &type, &pl, &plen, &next) != 1) return -1;
+    if (bytes) *bytes = (uint32_t)(next - off);
+    if (blocks) *blocks = d->fr[idx].blocks;
+    return 0;
+}
+
 int meau_default_bits(const meau_dec *d)
 {
     if (!d) return 24;
