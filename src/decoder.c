@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char g_err[256];
+static MEAU_TLS char g_err[256];
 
 static void serr(const char *fmt, ...)
 {
@@ -534,7 +534,7 @@ size_t meau_read_f64(meau_dec *d, double *out, size_t frames)
 
 size_t meau_read_f32(meau_dec *d, float *out, size_t frames)
 {
-    static double tmp[2048];
+    double tmp[2048];
     size_t total = 0;
     uint32_t nch;
     if (!d) return 0;
@@ -562,7 +562,7 @@ static double clamp_round2(double t, double lo, double hi)
 
 size_t meau_read_s16(meau_dec *d, int16_t *out, size_t frames)
 {
-    static double tmp[1024];
+    double tmp[1024];
     size_t total = 0;
     uint32_t nch;
     if (!d) return 0;
@@ -582,7 +582,7 @@ size_t meau_read_s16(meau_dec *d, int16_t *out, size_t frames)
 
 size_t meau_read_s24(meau_dec *d, int32_t *out, size_t frames)
 {
-    static double tmp[1024];
+    double tmp[1024];
     size_t total = 0;
     uint32_t nch;
     if (!d) return 0;
@@ -602,7 +602,7 @@ size_t meau_read_s24(meau_dec *d, int32_t *out, size_t frames)
 
 size_t meau_read_s32(meau_dec *d, int32_t *out, size_t frames)
 {
-    static double tmp[1024];
+    double tmp[1024];
     size_t total = 0;
     uint32_t nch;
     if (!d) return 0;

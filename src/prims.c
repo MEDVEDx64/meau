@@ -3,6 +3,14 @@
 
 #include <math.h>
 
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <pthread.h>
+#endif
+
 double meau_scale_table[128];
 double meau_s3[128];
 double meau_inv_p2[MEAU_NMAX + 1];
@@ -78,17 +86,18 @@ static const int meau_pasc_cof[512] = {
           2,       2,       1,       1,       1,       1,       1,       1
 };
 
-void meau_tables_init(void)
+static uint16_t crc16_tab[256];
+static uint32_t crc32_tab[8][256];
+
+/* Builds every lookup table.  Runs exactly once, via meau_tables_init(). */
+static void tables_build(void)
 {
-    static int done = 0;
     int i, k, m, sf;
     const double base[3] = {
         1.0,
         0x1.965fea53d6e3dp-1,
         0x1.428a2f98d728bp-1
     };
-    if (done) return;
-
     for (sf = 0; sf < 128; sf++) {
         meau_scale_table[sf] = ldexp(base[sf % 3], 1 - sf / 3);
         meau_s3[sf] = 1.7320508075688772 * meau_scale_table[sf];
@@ -112,27 +121,57 @@ void meau_tables_init(void)
         for (k = 0; k < 64; k++)
             meau_ct[m][k] = cos((double)(k + 16) * (double)(2 * m + 1) *
                                 3.14159265358979323846 / 64.0);
-    done = 1;
-}
-
-uint16_t meau_crc16(const uint8_t *d, size_t n)
-{
-    static uint16_t tab[256];
-    static int init = 0;
-    uint16_t crc = 0xFFFF;
-    size_t i;
-    if (!init) {
+    {
         int b, r;
         for (b = 0; b < 256; b++) {
             uint16_t c = (uint16_t)(b << 8);
             for (r = 0; r < 8; r++)
-                c = (uint16_t)(((uint16_t)c & 0x8000u)
-                                   ? (uint16_t)((c << 1) ^ 0x1021u)
-                                   : (uint16_t)(c << 1));
-            tab[b] = c;
+                c = (uint16_t)((c & 0x8000u) ? ((c << 1) ^ 0x1021u) : (c << 1));
+            crc16_tab[b] = c;
         }
-        init = 1;
+        for (b = 0; b < 256; b++) {
+            uint32_t c = (uint32_t)b;
+            for (r = 0; r < 8; r++)
+                c = (c & 1u) ? ((c >> 1) ^ 0xEDB88320u) : (c >> 1);
+            crc32_tab[0][b] = c;
+        }
+        for (k = 1; k < 8; k++)
+            for (b = 0; b < 256; b++)
+                crc32_tab[k][b] = (crc32_tab[k - 1][b] >> 8) ^ crc32_tab[0][crc32_tab[k - 1][b] & 0xFF];
     }
+}
+
+/* Thread-safe one-time initialisation: concurrent callers block until the
+ * tables are fully built, so no thread can observe a partial table. */
+#if defined(_WIN32)
+static INIT_ONCE g_tables_once = INIT_ONCE_STATIC_INIT;
+
+static BOOL CALLBACK tables_once_cb(PINIT_ONCE once, PVOID param, PVOID *ctx)
+{
+    (void)once; (void)param; (void)ctx;
+    tables_build();
+    return TRUE;
+}
+
+void meau_tables_init(void)
+{
+    InitOnceExecuteOnce(&g_tables_once, tables_once_cb, NULL, NULL);
+}
+#else
+static pthread_once_t g_tables_once = PTHREAD_ONCE_INIT;
+
+void meau_tables_init(void)
+{
+    pthread_once(&g_tables_once, tables_build);
+}
+#endif
+
+uint16_t meau_crc16(const uint8_t *d, size_t n)
+{
+    const uint16_t *tab = crc16_tab;
+    uint16_t crc = 0xFFFF;
+    size_t i;
+    meau_tables_init();
     for (i = 0; i < n; i++)
         crc = (uint16_t)((crc << 8) ^ tab[((crc >> 8) ^ d[i]) & 0xFF]);
     return crc;
@@ -140,24 +179,11 @@ uint16_t meau_crc16(const uint8_t *d, size_t n)
 
 uint32_t meau_crc32(const uint8_t *d, size_t n)
 {
-    static uint32_t tab[8][256];
-    static int init = 0;
+    uint32_t (*tab)[256] = crc32_tab;
     uint32_t crc = 0xFFFFFFFFu;
     size_t i = 0;
     (void)i;
-    if (!init) {
-        int k, b, r;
-        for (b = 0; b < 256; b++) {
-            uint32_t c = (uint32_t)b;
-            for (r = 0; r < 8; r++)
-                c = (c & 1u) ? ((c >> 1) ^ 0xEDB88320u) : (c >> 1);
-            tab[0][b] = c;
-        }
-        for (k = 1; k < 8; k++)
-            for (b = 0; b < 256; b++)
-                tab[k][b] = (tab[k - 1][b] >> 8) ^ tab[0][tab[k - 1][b] & 0xFF];
-        init = 1;
-    }
+    meau_tables_init();
     while (n >= 8) {
         uint32_t a = crc ^ ((uint32_t)d[0] | ((uint32_t)d[1] << 8) |
                    ((uint32_t)d[2] << 16) | ((uint32_t)d[3] << 24));

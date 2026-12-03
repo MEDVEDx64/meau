@@ -15,6 +15,9 @@ else()
   set(MEAU_MATH_LIB m)
 endif()
 
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+
 add_library(meau STATIC
   src/prims.c
   src/parse.c
@@ -39,6 +42,7 @@ target_include_directories(meau PUBLIC include)
 if(MEAU_MATH_LIB)
   target_link_libraries(meau ${MEAU_MATH_LIB})
 endif()
+target_link_libraries(meau Threads::Threads)
 
 add_executable(meau_cli tools/meau.c)
 target_link_libraries(meau_cli meau ${MEAU_MATH_LIB})

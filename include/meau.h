@@ -16,8 +16,8 @@ extern "C" {
 
 /* Library version */
 #define MEAU_VERSION_MAJOR 1
-#define MEAU_VERSION_MINOR 2
-#define MEAU_VERSION_MICRO 1
+#define MEAU_VERSION_MINOR 3
+#define MEAU_VERSION_MICRO 0
 
 /* ------------------------------------------------------------------- */
 /* Stream information                                                  */
@@ -78,8 +78,6 @@ typedef struct {
 
 /* ------------------------------------------------------------------- */
 /* Decoding                                                            */
-/*                                                                     */
-/* Warning: meau_dec is NOT thread-safe.                               */
 /*                                                                     */
 /* Typical use:                                                        */
 /*     meau_dec *d = meau_open_file(path);                             */
@@ -153,8 +151,6 @@ uint64_t meau_tell(const meau_dec *d);
 /* Return value: the number of samples actually written to out.        */
 /* 0 is returned on EOF or when d is NULL.                             */
 /* Call in a loop until 0 to decode a whole stream.                    */
-/*                                                                     */
-/* Totally NOT thread-safe.                                            */
 /* ------------------------------------------------------------------- */
 
 /* 64-bit float, nominal full scale +-1.0, non-clipped. */

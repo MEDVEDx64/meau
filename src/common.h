@@ -10,6 +10,15 @@
 #define MEAU_MAGIC     "\x89MEA\r\n\x1a\n"
 #define MEAU_MAGIC_LEN 8
 
+/* Thread-local storage qualifier (used for the per-thread open-error text). */
+#if defined(_MSC_VER)
+#define MEAU_TLS __declspec(thread)
+#elif defined(__GNUC__)
+#define MEAU_TLS __thread
+#else
+#define MEAU_TLS _Thread_local
+#endif
+
 /* MEA bitstream version carried in CONFIG (not the library version, see
  * MEAU_VERSION_* in meau.h). */
 #define MEA_BITSTREAM_VERSION 2
